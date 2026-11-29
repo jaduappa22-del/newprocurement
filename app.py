@@ -476,4 +476,4 @@ def page_gr():
                 flash(f"{po_no} 검수 {result} → 발주상태 [{new}]")
                 st.rerun()
 
-    st.markdown('<div class="card-title">검수
+    st.markdown('<div class="card-title">검수 이력</div>', unsafe_allow_html=True)
