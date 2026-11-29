@@ -46,7 +46,7 @@ st.markdown(
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap');
 html, body, [class*="css"] {{ font-family: 'Noto Sans KR', sans-serif; }}
-#MainMenu, footer, header {{ visibility: hidden; }}
+#MainMenu, footer {{ visibility: hidden; }}
 .block-container {{ padding-top: 1.2rem; padding-bottom: 2rem; max-width: 1500px; }}
 [data-testid="stAppViewContainer"] {{ background: #F1F4F9; }}
 
@@ -58,6 +58,7 @@ html, body, [class*="css"] {{ font-family: 'Noto Sans KR', sans-serif; }}
 }}
 [data-testid="stSidebar"] .stRadio label:hover {{ background: rgba(255,255,255,.08); }}
 [data-testid="stSidebar"] hr {{ border-color: rgba(255,255,255,.15); }}
+[data-testid="stSidebar"] input, [data-testid="stSidebar"] [data-baseweb="select"] * {{ color: #0B1F3A !important; }}
 .brand {{ font-size: 22px; font-weight: 900; letter-spacing: 1px; }}
 .brand span {{ color: {GOLD}; }}
 .brand-sub {{ font-size: 11px; opacity: .6; margin-top: -4px; letter-spacing: 2px; }}
@@ -123,7 +124,6 @@ div[data-testid="stForm"] {{
 # ─────────────────────────────────────────────────────────────
 def conn():
     c = sqlite3.connect(DB_PATH, check_same_thread=False)
-    c.row_factory = sqlite3.Row
     return c
 
 
@@ -297,7 +297,7 @@ def page_dashboard():
             fig = px.bar(m, x="월", y="amount", text_auto=".2s", color_discrete_sequence=[BLUE])
             fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), plot_bgcolor="white",
                               paper_bgcolor="white", yaxis_title=None, xaxis_title=None)
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig)
     with r:
         st.markdown('<div class="card-title">🏭 거래처별 발주 비중</div>', unsafe_allow_html=True)
         if len(po):
@@ -305,19 +305,19 @@ def page_dashboard():
             fig = px.pie(v, names="vendor", values="amount", hole=0.55,
                          color_discrete_sequence=[NAVY, BLUE, GOLD, "#12B886", "#7048E8"])
             fig.update_layout(height=320, margin=dict(l=0, r=0, t=10, b=0), paper_bgcolor="white")
-            st.plotly_chart(fig, use_container_width=True)
+            st.plotly_chart(fig)
 
     a, b = st.columns(2)
     with a:
         st.markdown('<div class="card-title">🔔 처리 필요: 승인 대기 요청</div>', unsafe_allow_html=True)
         t = pr[pr["status"] == "요청"][["pr_no", "requester", "item_name", "qty", "need_date"]]
-        st.dataframe(t, hide_index=True, use_container_width=True,
+        st.dataframe(t, hide_index=True,
                      column_config={"pr_no": "요청번호", "requester": "요청자", "item_name": "품목",
                                     "qty": "수량", "need_date": "필요일"})
     with b:
         st.markdown('<div class="card-title">🚚 진행 중 발주 (입고 대기)</div>', unsafe_allow_html=True)
         t = style_status(po[po["status"] != "입고완료"])[["po_no", "vendor", "item_name", "qty", "delivery_date", "status"]]
-        st.dataframe(t, hide_index=True, use_container_width=True,
+        st.dataframe(t, hide_index=True,
                      column_config={"po_no": "발주번호", "vendor": "거래처", "item_name": "품목",
                                     "qty": "수량", "delivery_date": "납기일", "status": "상태"})
 
@@ -351,7 +351,7 @@ def page_pr():
 
     st.markdown('<div class="card-title">내 구매요청 현황</div>', unsafe_allow_html=True)
     df = q("SELECT pr_no,req_date,requester,dept,item_name,qty,unit,est_price,need_date,status FROM pr ORDER BY pr_no DESC")
-    st.dataframe(style_status(df), hide_index=True, use_container_width=True,
+    st.dataframe(style_status(df), hide_index=True,
                  column_config={"pr_no": "요청번호", "req_date": "요청일", "requester": "요청자", "dept": "부서",
                                 "item_name": "품목", "qty": "수량", "unit": "단위",
                                 "est_price": st.column_config.NumberColumn("예상단가", format="₩%d"),
@@ -369,7 +369,7 @@ def page_approval():
         return
     df["예상금액"] = df["qty"] * df["est_price"]
     st.dataframe(df[["pr_no", "requester", "dept", "item_name", "qty", "unit", "예상금액", "need_date", "reason"]],
-                 hide_index=True, use_container_width=True,
+                 hide_index=True,
                  column_config={"pr_no": "요청번호", "requester": "요청자", "dept": "부서", "item_name": "품목",
                                 "qty": "수량", "unit": "단위", "예상금액": st.column_config.NumberColumn(format="₩%d"),
                                 "need_date": "필요일", "reason": "사유"})
@@ -424,7 +424,7 @@ def page_po():
 
     st.markdown('<div class="card-title">발주 내역</div>', unsafe_allow_html=True)
     po = q("SELECT po_no,po_date,vendor,item_name,qty,unit,unit_price,amount,delivery_date,status FROM po ORDER BY po_no DESC")
-    st.dataframe(style_status(po), hide_index=True, use_container_width=True,
+    st.dataframe(style_status(po), hide_index=True,
                  column_config={"po_no": "발주번호", "po_date": "발주일", "vendor": "거래처", "item_name": "품목",
                                 "qty": "수량", "unit": "단위",
                                 "unit_price": st.column_config.NumberColumn("단가", format="₩%d"),
@@ -446,7 +446,7 @@ def page_gr():
         po["잔량"] = po["qty"] - po["got"]
         st.markdown('<div class="card-title">입고 대기 발주</div>', unsafe_allow_html=True)
         st.dataframe(style_status(po[["po_no", "vendor", "item_name", "qty", "got", "잔량", "delivery_date", "status"]]),
-                     hide_index=True, use_container_width=True,
+                     hide_index=True,
                      column_config={"po_no": "발주번호", "vendor": "거래처", "item_name": "품목", "qty": "발주수량",
                                     "got": "합격입고", "delivery_date": "납기일", "status": "상태"})
         with st.form("gr_form", clear_on_submit=True):
@@ -477,3 +477,102 @@ def page_gr():
                 st.rerun()
 
     st.markdown('<div class="card-title">검수 이력</div>', unsafe_allow_html=True)
+    g = q("SELECT gr_date,po_no,recv_qty,pass_qty,fail_qty,result,inspector,note FROM gr ORDER BY id DESC")
+    st.dataframe(style_status(g), hide_index=True,
+                 column_config={"gr_date": "검수일", "po_no": "발주번호", "recv_qty": "납품", "pass_qty": "합격",
+                                "fail_qty": "불합격", "result": "결과", "inspector": "검수자", "note": "비고"})
+
+
+# ─────────────────────────────────────────────────────────────
+# 페이지: 이력조회 (통합 추적)
+# ─────────────────────────────────────────────────────────────
+def page_history():
+    header("이력조회", "요청 → 발주 → 입고까지 전 과정을 추적합니다.", step=4)
+    df = q("""
+        SELECT pr.pr_no, pr.req_date, pr.requester, pr.item_name, pr.qty AS req_qty, pr.status AS pr_status,
+               po.po_no, po.vendor, po.amount, po.delivery_date, po.status AS po_status,
+               COALESCE((SELECT SUM(pass_qty) FROM gr WHERE gr.po_no=po.po_no),0) AS got
+        FROM pr LEFT JOIN po ON pr.pr_no = po.pr_no ORDER BY pr.pr_no DESC""")
+    c1, c2, c3 = st.columns(3)
+    kw = c1.text_input("🔎 검색 (품목/요청자/거래처/번호)")
+    stt = c2.multiselect("요청 상태", ["요청", "승인", "반려", "발주완료"])
+    c3.write("")
+    if kw:
+        mask = df.astype(str).apply(lambda s: s.str.contains(kw, case=False, na=False)).any(axis=1)
+        df = df[mask]
+    if stt:
+        df = df[df["pr_status"].isin(stt)]
+    out = df.copy()
+    out["pr_status"] = out["pr_status"].map(lambda x: STATUS_ICON.get(x, x))
+    out["po_status"] = out["po_status"].map(lambda x: STATUS_ICON.get(x, x) if x else "-")
+    st.dataframe(out, hide_index=True,
+                 column_config={"pr_no": "요청번호", "req_date": "요청일", "requester": "요청자", "item_name": "품목",
+                                "req_qty": "요청수량", "pr_status": "요청상태", "po_no": "발주번호", "vendor": "거래처",
+                                "amount": st.column_config.NumberColumn("발주금액", format="₩%d"),
+                                "delivery_date": "납기일", "po_status": "발주상태", "got": "입고(합격)"})
+    st.download_button("⬇️ 전체이력 CSV", df.to_csv(index=False).encode("utf-8-sig"), "history.csv", "text/csv")
+
+
+# ─────────────────────────────────────────────────────────────
+# 페이지: 기준정보
+# ─────────────────────────────────────────────────────────────
+def page_master():
+    header("기준정보", "거래처와 품목 마스터를 관리합니다.")
+    t1, t2 = st.tabs(["🏭 거래처", "📦 품목"])
+    with t1:
+        with st.form("v_form", clear_on_submit=True):
+            c = st.columns(4)
+            n, m, p, e = c[0].text_input("거래처명"), c[1].text_input("담당자"), c[2].text_input("연락처"), c[3].text_input("이메일")
+            if st.form_submit_button("➕ 거래처 추가") and n:
+                try:
+                    run("INSERT INTO vendors(name,manager,phone,email) VALUES(?,?,?,?)", (n, m, p, e))
+                    flash("거래처 등록 완료"); st.rerun()
+                except sqlite3.IntegrityError:
+                    st.error("이미 등록된 거래처입니다.")
+        st.dataframe(q("SELECT name,manager,phone,email FROM vendors"), hide_index=True,
+                     column_config={"name": "거래처명", "manager": "담당자", "phone": "연락처", "email": "이메일"})
+    with t2:
+        vs = q("SELECT name FROM vendors")["name"].tolist()
+        with st.form("i_form", clear_on_submit=True):
+            c = st.columns(5)
+            code, name, unit = c[0].text_input("품목코드"), c[1].text_input("품목명"), c[2].text_input("단위", value="EA")
+            price, ven = c[3].number_input("기준단가", min_value=0.0, step=100.0), c[4].selectbox("주거래처", vs)
+            if st.form_submit_button("➕ 품목 추가") and code and name:
+                try:
+                    run("INSERT INTO items VALUES(?,?,?,?,?)", (code, name, unit, price, ven))
+                    flash("품목 등록 완료"); st.rerun()
+                except sqlite3.IntegrityError:
+                    st.error("이미 존재하는 품목코드입니다.")
+        st.dataframe(q("SELECT * FROM items"), hide_index=True,
+                     column_config={"code": "코드", "name": "품목명", "unit": "단위",
+                                    "price": st.column_config.NumberColumn("기준단가", format="₩%d"), "vendor": "주거래처"})
+
+
+# ─────────────────────────────────────────────────────────────
+# 메인
+# ─────────────────────────────────────────────────────────────
+PAGES = {
+    "대시보드": page_dashboard, "구매요청": page_pr, "승인관리": page_approval, "발주관리": page_po,
+    "입고검수": page_gr, "이력조회": page_history, "기준정보": page_master,
+}
+
+
+def main():
+    init_db()
+    with st.sidebar:
+        st.markdown('<div class="brand">PROCURE<span>-X</span></div><div class="brand-sub">SMART PURCHASING ERP</div>',
+                    unsafe_allow_html=True)
+        st.divider()
+        role = st.selectbox("역할 (데모용 전환)", list(ROLES.keys()), index=len(ROLES) - 1)
+        user = st.text_input("사용자명", value="홍길동")
+        st.session_state["role"], st.session_state["user"] = role, user
+        st.divider()
+        menu = st.radio("메뉴", ROLES[role], format_func=lambda x: f"{MENU_ICON[x]}  {x}", label_visibility="collapsed")
+        st.divider()
+        st.caption("© 2026 PROCURE-X · v1.0")
+    show_flash()
+    PAGES[menu]()
+
+
+if __name__ == "__main__":
+    main()
